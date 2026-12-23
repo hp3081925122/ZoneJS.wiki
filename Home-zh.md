@@ -1,6 +1,11 @@
 # ZoneJS 中文文档
 
-Minecraft 1.21.1 · NeoForge · KubeJS 7 · [English](Home)
+[English](Home)
+
+- Minecraft 1.21.1 · NeoForge · KubeJS 7 · Java 21
+- Minecraft 1.20.1 · Forge · KubeJS 6 · Java 17
+
+---
 
 - [创建、查询与复制区域](Core-and-Shapes-zh)
 - [结构模板、进出与碰撞事件](Structures-and-Events-zh)

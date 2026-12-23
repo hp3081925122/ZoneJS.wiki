@@ -7,7 +7,7 @@
 ```js
 ZoneEvents.definitions(event => {
     event.create('igloo_room')
-        .templateFile('data/minecraft/structure/igloo/top.nbt')
+        .templateFile('minecraft:igloo/top.nbt')
         .localBox(1, 1, 2, 3, 3, 5)
         .tag('dungeon')
         .priority(50)
@@ -23,7 +23,8 @@ ZoneEvents.definitions(event => {
 | `jigsaw(poolId)` | 拼图池 | 起点 |
 | `feature(id)` | `/place feature` | 目标方块 |
 
-- `templateFile` 接受 `data/<ns>/structure/a.nbt`、`generated/<ns>/structures/a.nbt`、`<ns>:a.nbt`，匹配模板 ID。
+- 两版都可用 `templateFile('<ns>:a.nbt')` 或存档路径 `generated/<ns>/structures/a.nbt`。
+- 数据包路径按版本填写。1.20.1 用 `data/<ns>/structures/a.nbt`，1.21.1 用 `data/<ns>/structure/a.nbt`。
 - `bounds('structure')` 取整体，`bounds('pieces')` 与 `piece(id)` 选结构或拼图部件。支持 `expand(x,y,z)`、`dimension(id)`、`name(text)`、`persistent(false)`、`expireAfter(ticks)` 和保护规则。
 - 结构方块默认内嵌完整落在范围内的持久区域。用 `zone.setTemplateExport(false)` 排除。分享前检查自定义 NBT，个人信任和玩家记录不会导出。
 - 放置时还原形状、层级、标签、规则和数据。内嵌与脚本定义独立建区。新实例依次触发 `created` 和 `structureGenerated`。
