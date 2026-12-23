@@ -23,8 +23,14 @@ Omit `localBox(x1,y1,z1,x2,y2,z2)` for the whole template. The box rotates and m
 | `jigsaw(poolId)` | Jigsaw pool | Origin |
 | `feature(id)` | `/place feature` | Target block |
 
-- Both versions accept `templateFile('<ns>:a.nbt')` or a world path such as `generated/<ns>/structures/a.nbt`.
-- For data packs, use `data/<ns>/structures/a.nbt` on 1.20.1 and `data/<ns>/structure/a.nbt` on 1.21.1.
+Use `templateFile('minecraft:igloo/top.nbt')` across versions. For file paths, use the directory names below.
+
+| Version | Data pack | World save |
+| --- | --- | --- |
+| 26.1.2 | `data/<ns>/structure/a.nbt` | `generated/<ns>/structure/a.nbt` |
+| 1.21.1 | `data/<ns>/structure/a.nbt` | `generated/<ns>/structures/a.nbt` |
+| 1.20.1 | `data/<ns>/structures/a.nbt` | `generated/<ns>/structures/a.nbt` |
+
 - Use `bounds('structure')` for the whole structure or `bounds('pieces')` and `piece(id)` for structure or jigsaw pieces. Options include `expand(x,y,z)`, `dimension(id)`, `name(text)`, `persistent(false)`, `expireAfter(ticks)` and protection rules.
 - Structure blocks embed fully enclosed persistent zones by default. Opt out with `zone.setTemplateExport(false)`. Check custom NBT before sharing. Player records and personal trust stay private.
 - Placement restores shapes, hierarchy, tags, rules and data. Embedded and scripted zones spawn independently. New instances fire `created` then `structureGenerated`.

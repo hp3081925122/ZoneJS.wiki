@@ -29,6 +29,8 @@
 
 ### 可取消的玩家进出与交互事件（`server_scripts`）
 
+在 26.1.2 中，把下方的 `event.player.getTags()` 换成 `event.player.entityTags()`。区域标签仍用 `zone.getTags()`。
+
 ```js
 ZoneEvents.beforePlayerEnter('castle', event => {
     if (!event.player.getTags().contains('castle_pass')) event.cancel()

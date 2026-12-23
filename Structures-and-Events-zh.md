@@ -23,8 +23,14 @@ ZoneEvents.definitions(event => {
 | `jigsaw(poolId)` | 拼图池 | 起点 |
 | `feature(id)` | `/place feature` | 目标方块 |
 
-- 两版都可用 `templateFile('<ns>:a.nbt')` 或存档路径 `generated/<ns>/structures/a.nbt`。
-- 数据包路径按版本填写。1.20.1 用 `data/<ns>/structures/a.nbt`，1.21.1 用 `data/<ns>/structure/a.nbt`。
+跨版本脚本可直接用 `templateFile('minecraft:igloo/top.nbt')`。按文件路径填写时，目录名随版本变化。
+
+| 版本 | 数据包 | 世界存档 |
+| --- | --- | --- |
+| 26.1.2 | `data/<ns>/structure/a.nbt` | `generated/<ns>/structure/a.nbt` |
+| 1.21.1 | `data/<ns>/structure/a.nbt` | `generated/<ns>/structures/a.nbt` |
+| 1.20.1 | `data/<ns>/structures/a.nbt` | `generated/<ns>/structures/a.nbt` |
+
 - `bounds('structure')` 取整体，`bounds('pieces')` 与 `piece(id)` 选结构或拼图部件。支持 `expand(x,y,z)`、`dimension(id)`、`name(text)`、`persistent(false)`、`expireAfter(ticks)` 和保护规则。
 - 结构方块默认内嵌完整落在范围内的持久区域。用 `zone.setTemplateExport(false)` 排除。分享前检查自定义 NBT，个人信任和玩家记录不会导出。
 - 放置时还原形状、层级、标签、规则和数据。内嵌与脚本定义独立建区。新实例依次触发 `created` 和 `structureGenerated`。

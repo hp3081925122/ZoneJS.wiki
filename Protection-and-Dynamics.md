@@ -29,6 +29,8 @@ Rules can be configured on startup definitions (`ZoneEvents.definitions`) or run
 
 ### Cancelable Movement & Interaction Hooks (`server_scripts`)
 
+On 26.1.2, replace `event.player.getTags()` below with `event.player.entityTags()`. Zone tags still use `zone.getTags()`.
+
 ```js
 ZoneEvents.beforePlayerEnter('castle', event => {
     if (!event.player.getTags().contains('castle_pass')) event.cancel()

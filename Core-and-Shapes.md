@@ -54,6 +54,7 @@ Use a server callback with a `level`. Each call creates zones and leaves blocks 
 - **Tags**: `getTags()`, `addTag(tag)`, `removeTag(tag)`, `hasTag(tag)` (case-sensitive)
 - **Bounds & Spatial**: `getMin()`, `getMax()`, `getCenter()`, `getBounds()`, `setBounds(x, y, z, x2, y2, z2)`, `contains(entity)`, `contains(x, y, z)`, `intersects(otherZone)`, `distanceTo(x, y, z)`, `copyBy(dx, dy, dz)`
 - **Entities**: `getPlayers()`, `getPlayerCount()`, `getEntities()`, `getEntityCount()` *(non-player entities currently inside the exact shape, works even without enter/leave listeners)*
+- **World upgrades** — 26.1.2 stores zones in `data/zonejs/zones.dat` per dimension. Back up first. ZoneJS does not import the old `data/zonejs_zones.dat` automatically.
 - **Persistent NBT**: `getPersistentData()`, `getPlayerData(player)`, `playerData(uuidString)`, `getInt(key)`, `increment(key, delta)`
 - **Lifecycle & Template Export**: `remove()`, `isRemoved()`, `isPersistent()`, `isTemplateExportEnabled()`, `setTemplateExport(bool)` *(default `true` for persistent zones)*
 

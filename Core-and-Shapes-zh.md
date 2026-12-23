@@ -54,6 +54,7 @@ const copies = Zones.copy(level, rooms, 32, 0, 0)
 - **标签**：`getTags()`、`addTag(tag)`、`removeTag(tag)`、`hasTag(tag)`（区分大小写）
 - **边界与空间判定**：`getMin()`、`getMax()`、`getCenter()`、`getBounds()`、`setBounds(x, y, z, x2, y2, z2)`、`contains(entity)`、`contains(x, y, z)`、`intersects(otherZone)`、`distanceTo(x, y, z)`、`copyBy(dx, dy, dz)`
 - **实体查询**：`getPlayers()`、`getPlayerCount()`、`getEntities()`、`getEntityCount()` *（按精确形状实时查询区域内非玩家实体，无需预先注册进出监听）*
+- **存档升级**　26.1.2 按维度保存到 `data/zonejs/zones.dat`。升级前请备份，ZoneJS 不会自动导入旧版 `data/zonejs_zones.dat`。
 - **持久化数据**：`getPersistentData()`、`getPlayerData(player)`、`playerData(uuid字符串)`、`getInt(key)`、`increment(key, delta)`
 - **删除与模板导出**：`remove()`、`isRemoved()`、`isPersistent()`、`isTemplateExportEnabled()`、`setTemplateExport(bool)` *（持久化区域默认 `true`）*
 
