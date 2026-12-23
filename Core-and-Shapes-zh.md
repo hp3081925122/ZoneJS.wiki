@@ -6,20 +6,13 @@
 ServerEvents.loaded(event => {
     const level = event.server.overworld()
     const hall = Zones.getOrCreate(level, 'castle', -32, 50, -32, 31, 90, 31)
-    hall.setName('城堡大厅').addTag('dungeon').setPriority(10)
-
-    const gate = Zones.getOrCreate(level, 'gate', -2, 64, -32, 2, 70, -28)
-    gate.setName('北门').addTag('entrance').setPriority(20)
-
-    const starts = hall.increment('server_starts', 1)
-    const hits = Zones.at(level, 0, 65, -30)
-    console.info('ZoneJS starts=' + starts + ' first=' + hits.get(0).getName())
+    hall.addTag('dungeon').setPriority(10)
 })
 ```
 
 ## 查询与创建（`Zones`）
 
-坐标均为包含两端的整数方块坐标，两个角点可颠倒；传入实体时按脚下方块判定。
+坐标均为包含两端的整数方块坐标，两个角点可颠倒。传入实体时按脚下方块判定。
 
 | 调用 | 说明 |
 | --- | --- |
@@ -29,6 +22,8 @@ ServerEvents.loaded(event => {
 | `Zones.getByUUID(level, uuid)` | 按 UUID 获取实例，未找到返回 `null` |
 | `Zones.byId(level, id)` / `Zones.byName(level, name)` / `Zones.byTag(level, tag)` | 精确匹配列表（标签不带 `#`） |
 | `Zones.byStructure(level, structureId)` | 查询指定结构编号自动生成的区域 |
+| `Zones.byTemplate(level, templateId)` / `Zones.byTemplateFile(level, file)` | 查询指定模板 ID 或 `.nbt` 路径生成的区域（同时包含 `template` 与 `embedded`） |
+| `Zones.copy(level, zonesList, dx, dy, dz)` | 按偏移 `(dx, dy, dz)` 批量复制区域列表，并保留内部父子层级关系 |
 | `Zones.count(level)` / `Zones.all(level)` | 维度内区域总数或全部实例列表 |
 | `Zones.at(entity)` / `Zones.at(level, x, y, z)` | 覆盖指定位置的所有区域 |
 | `Zones.primary(entity)` | 实体位置排在首位的启用区域，没有则返回 `null` |
@@ -38,13 +33,29 @@ ServerEvents.loaded(event => {
 
 列表默认按优先级降序、创建游戏刻升序、UUID 字典序排列。
 
+## 查询与复制 · 0.10.0
+
+```js
+const rooms = Zones.byTemplate(level, 'minecraft:igloo/top')
+const copies = Zones.copy(level, rooms, 32, 0, 0)
+```
+
+在服务端回调里传入 `level`。每次调用都会创建新区域，只复制区域，不移动方块。单个区域用 `zone.copyBy(dx, dy, dz)`。
+
+- 同维度按输入顺序去重，保留组内父子关系、形状、通用规则、独立 NBT、剩余寿命和导出开关。副本使用新 UUID，来源为 `manual`，触发 `created`，原因是 `copy`。
+- 玩家数据、探索、个人信任、跟随和定时任务不复制。只复制子区时会解除原父级。
+- `getEntities()` 和 `getEntityCount()` 按脚下方块查询已加载的非玩家实体。无需进出监听，避免每刻大范围查询。
+
 ## 区域实例常用方法
+
+`setActive(bool)` 切换自身开关。`isEnabled()` 读自身开关，`isActive()` 还考虑父区和跟随目标。
 
 - **元信息**：`getId()`、`getUuid()`、`getDimension()`、`getCreatedTime()`、`getName()`、`setName(name)`、`getPriority()`、`setPriority(value)`
 - **标签**：`getTags()`、`addTag(tag)`、`removeTag(tag)`、`hasTag(tag)`（区分大小写）
-- **边界与空间判定**：`getMin()`、`getMax()`、`getCenter()`、`getBounds()`、`setBounds(x, y, z, x2, y2, z2)`、`contains(entity)`、`contains(x, y, z)`、`intersects(otherZone)`、`distanceTo(x, y, z)`
+- **边界与空间判定**：`getMin()`、`getMax()`、`getCenter()`、`getBounds()`、`setBounds(x, y, z, x2, y2, z2)`、`contains(entity)`、`contains(x, y, z)`、`intersects(otherZone)`、`distanceTo(x, y, z)`、`copyBy(dx, dy, dz)`
+- **实体查询**：`getPlayers()`、`getPlayerCount()`、`getEntities()`、`getEntityCount()` *（按精确形状实时查询区域内非玩家实体，无需预先注册进出监听）*
 - **持久化数据**：`getPersistentData()`、`getPlayerData(player)`、`playerData(uuid字符串)`、`getInt(key)`、`increment(key, delta)`
-- **删除与状态**：`remove()`、`isRemoved()`、`isPersistent()`
+- **删除与模板导出**：`remove()`、`isRemoved()`、`isPersistent()`、`isTemplateExportEnabled()`、`setTemplateExport(bool)` *（持久化区域默认 `true`）*
 
 ---
 
@@ -54,16 +65,9 @@ ServerEvents.loaded(event => {
 ServerEvents.loaded(event => {
     const level = event.server.overworld()
     if (!Zones.byId(level, 'ring_arena').isEmpty()) return
-
-    const arena = Zones.cylinder(0, 0, 24, 60, 88)
-    const corridor = Zones.polygon(64, 71, [18, -3, 38, -3, 38, 12, 32, 12, 32, 3, 18, 3])
-    const hollow = Zones.cylinder(0, 0, 8, 60, 88)
-
-    Zones.create(level, 'ring_arena', arena.union(corridor).subtract(hollow))
-        .setName('环形竞技场')
-        .addTag('arena')
-        .allowBlockBreak(false)
-        .allowPVP(true)
+    const ring = Zones.cylinder(0, 0, 24, 60, 88)
+        .subtract(Zones.cylinder(0, 0, 8, 60, 88))
+    Zones.create(level, 'ring_arena', ring).addTag('arena')
 })
 ```
 
@@ -73,7 +77,7 @@ ServerEvents.loaded(event => {
 | `Zones.sphere(x, y, z, radius)` | 三维球体（半径 0 仅含中心方块） |
 | `Zones.cylinder(x, z, radius, minY, maxY)` | 底面为圆的竖直圆柱 |
 | `Zones.polygon(minY, maxY, [x1, z1, ...])` | 竖直拉伸多边形（3～256 个顶点，支持凹多边形，不可自交或首尾重复） |
-| `shape.union(other)` / `shape.subtract(other)` | 并集 / 差集（结果为空时拒绝创建；形状树最多 24 层、8191 节点） |
+| `shape.union(other)` / `shape.subtract(other)` | 并集 / 差集（结果为空时拒绝创建。形状树最多 24 层、8191 节点） |
 | `shape.contains(x, y, z)` / `shape.intersects(other)` | 精确方块包含与相交判定 |
 | `shape.getType()` / `shape.getBounds()` | 读取形状类型与外接包围盒 |
 | `zone.getShape()` / `zone.getShapeType()` / `zone.setShape(shape)` | 读取或替换区域形状，保留 UUID、规则与数据 |

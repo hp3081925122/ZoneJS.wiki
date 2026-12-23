@@ -27,7 +27,7 @@ Rules can be configured on startup definitions (`ZoneEvents.definitions`) or run
 - `zone.trust(uuid)` / `untrust(uuid)` and `zone.bypassTag('builder')` / `removeBypassTag('builder')` — Per-zone exemptions (uses vanilla `/tag`).
 - **Emergency Admin Bypass**: `/tag <player> add zonejs_bypass` skips all zone restrictions and cancelable enter/leave hooks for that player.
 
-### Cancelable Movement Hooks (`server_scripts`)
+### Cancelable Movement & Interaction Hooks (`server_scripts`)
 
 ```js
 ZoneEvents.beforePlayerEnter('castle', event => {
@@ -37,9 +37,26 @@ ZoneEvents.beforePlayerEnter('castle', event => {
 ZoneEvents.beforePlayerLeave('#safe', event => {
     if (event.reason == 'teleport') event.cancel()
 })
+
+ZoneEvents.blockBreak('#dungeon', event => {
+    if (!event.player.getTags().contains('builder')) event.cancel()
+})
+
+ZoneEvents.entityInteract('castle', event => {
+    if (event.target.type == 'minecraft:villager') event.cancel()
+})
 ```
 
-Fields: `event.level`, `event.destinationLevel`, `event.destination`, `event.reason` (`'move'` or `'teleport'`).
+- Movement hooks (`beforePlayerEnter`, `beforePlayerLeave`): `event.level`, `event.destinationLevel`, `event.destination`, `event.reason` (`'move'` or `'teleport'`).
+
+| Event | Fields at the target position `event.pos` |
+| --- | --- |
+| `blockBreak` | `blockState`, `hand`, `item` |
+| `blockPlace` | `blockState`. Canceling one block cancels the entire placement |
+| `blockInteract` | `blockState`, `hand`, `item`. Empty hands also trigger the event |
+| `entityInteract` | `target`, `hand`, `item`. Precise and general interactions can fire in sequence |
+
+Static rules run first. Target zones receive events in priority order, skipping inactive zones and exempt players. Use `event.cancel()` to block the action.
 
 ---
 
@@ -72,20 +89,11 @@ ZoneEvents.playerFirstEnter('castle', event => {
     Zones.temporary(event.level, 'welcome_aura',
         p.blockX - 3, p.blockY - 1, p.blockZ - 3,
         p.blockX + 3, p.blockY + 3, p.blockZ + 3, 600)
-        .follow(p, 0, 1, 0)
-        .setPriority(100)
-        .allowDamage(false)
-        .setTimer('warning', 500)
+        .follow(p, 0, 1, 0).allowDamage(false).setTimer('warning', 500)
 })
 
 ZoneEvents.timer('welcome_aura', event => {
-    if (event.timerId == 'warning' && event.zone.isActive()) {
-        event.zone.getPlayers().forEach(p => p.tell('Protection ends in 5 seconds!'))
-    }
-})
-
-ZoneEvents.expired('camp', event => {
-    if (event.zone.getPlayerCount() > 0) event.zone.expireAfter(200)
+    if (event.timerId == 'warning') event.zone.increment('warnings', 1)
 })
 ```
 

@@ -27,7 +27,7 @@
 - `zone.trust(uuid)` / `untrust(uuid)` 与 `zone.bypassTag('builder')` / `removeBypassTag('builder')`：按玩家 UUID 或原版 `/tag` 豁免。
 - **紧急脱困**：管理员执行 `/tag <玩家名> add zonejs_bypass` 可跳过所有区域限制与前置进出拦截。
 
-### 可取消玩家进出事件（`server_scripts`）
+### 可取消的玩家进出与交互事件（`server_scripts`）
 
 ```js
 ZoneEvents.beforePlayerEnter('castle', event => {
@@ -37,9 +37,26 @@ ZoneEvents.beforePlayerEnter('castle', event => {
 ZoneEvents.beforePlayerLeave('#safe', event => {
     if (event.reason == 'teleport') event.cancel()
 })
+
+ZoneEvents.blockBreak('#dungeon', event => {
+    if (!event.player.getTags().contains('builder')) event.cancel()
+})
+
+ZoneEvents.entityInteract('castle', event => {
+    if (event.target.type == 'minecraft:villager') event.cancel()
+})
 ```
 
-事件字段：`event.level`、`event.destinationLevel`、`event.destination`、`event.reason`（`'move'` 或 `'teleport'`）。
+- 进出前置事件（`beforePlayerEnter`、`beforePlayerLeave`）：`event.level`、`event.destinationLevel`、`event.destination`、`event.reason`（`'move'` 或 `'teleport'`）。
+
+| 事件 | 目标位置 `event.pos` 对应的字段 |
+| --- | --- |
+| `blockBreak` | `blockState`、`hand`、`item` |
+| `blockPlace` | `blockState`。多方块逐格触发，取消一格会撤销整次放置 |
+| `blockInteract` | `blockState`、`hand`、`item`。空手也触发 |
+| `entityInteract` | `target`、`hand`、`item`。精确交互和普通交互可能先后触发 |
+
+静态规则先判定。按目标所在区域的优先级派发，跳过停用区域和豁免玩家。用 `event.cancel()` 阻止操作。
 
 ---
 
@@ -72,20 +89,11 @@ ZoneEvents.playerFirstEnter('castle', event => {
     Zones.temporary(event.level, 'welcome_aura',
         p.blockX - 3, p.blockY - 1, p.blockZ - 3,
         p.blockX + 3, p.blockY + 3, p.blockZ + 3, 600)
-        .follow(p, 0, 1, 0)
-        .setPriority(100)
-        .allowDamage(false)
-        .setTimer('warning', 500)
+        .follow(p, 0, 1, 0).allowDamage(false).setTimer('warning', 500)
 })
 
 ZoneEvents.timer('welcome_aura', event => {
-    if (event.timerId == 'warning' && event.zone.isActive()) {
-        event.zone.getPlayers().forEach(p => p.tell('临时保护还有 5 秒结束'))
-    }
-})
-
-ZoneEvents.expired('camp', event => {
-    if (event.zone.getPlayerCount() > 0) event.zone.expireAfter(200)
+    if (event.timerId == 'warning') event.zone.increment('warnings', 1)
 })
 ```
 

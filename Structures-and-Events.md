@@ -1,95 +1,49 @@
-# Automatic Structure Zones & Runtime Events
+# Structures and zone events
 
-## Structure Auto-Zone Definitions (`kubejs/startup_scripts/zone_structures.js`)
+## Bind a template
+
+Save in `kubejs/startup_scripts` and restart.
 
 ```js
 ZoneEvents.definitions(event => {
-    event.create('ancient_city')
-        .structure('minecraft:ancient_city')
-        .dimension('minecraft:overworld')
-        .bounds('structure')
-        .expand(10, 5, 10)
-        .name('Ancient City')
+    event.create('igloo_room')
+        .templateFile('data/minecraft/structure/igloo/top.nbt')
+        .localBox(1, 1, 2, 3, 3, 5)
         .tag('dungeon')
-        .priority(100)
-        .persistent(true)
-
-    event.create('village_rooms')
-        .structure('minecraft:village_plains')
-        .bounds('pieces')
-        .piece('minecraft:jigsaw')
-        .name('Village Pieces')
-
-    event.create('small_house')
-        .template('minecraft:village/plains/houses/plains_small_house_1')
-        .name('Small House')
-        .priority(120)
-
-    event.create('town_center')
-        .jigsaw('minecraft:village/plains/town_centers')
-        .bounds('pieces')
-        .name('Town Center')
-
-    event.create('oak_site')
-        .feature('minecraft:oak')
-        .expand(3, 6, 3)
-        .name('Oak Site')
+        .priority(50)
 })
 ```
 
-### Source Types & Deduplication
+Omit `localBox(x1,y1,z1,x2,y2,z2)` for the whole template. The box rotates and mirrors with placement. Give each room a separate definition ID.
 
-| Method | Scope | Deduplication Key (per dim + def ID + source) |
+| Source | Scope | Deduplication |
 | --- | --- | --- |
-| `structure(id)` | Natural gen, `/place structure`, vanilla piece placement | Structure start chunk `(X, Z)` |
-| `template(id)` | `/place template`, Structure Blocks, named templates | Transformed bounding box |
-| `jigsaw(poolId)` | `/place jigsaw`, Jigsaw Blocks | Origin block `(X, Y, Z)` |
-| `feature(id)` | Successful `/place feature` | Target block `(X, Y, Z)` |
+| `structure(id)` | World generation, `/place structure` | Start chunk |
+| `template(id)`, `templateFile(file)` | Named templates, structure blocks, `/place template` | Whole bounds or local transform |
+| `jigsaw(poolId)` | Jigsaw pool | Origin |
+| `feature(id)` | `/place feature` | Target block |
 
-- `bounds('structure')` uses the overall bounding box; `bounds('pieces')` uses the union of piece boxes (gaps excluded).
-- `expand(x, y, z)` pads each axis symmetrically (per piece in `pieces` mode).
-- `dimension(id)` restricts dimensions; `persistent(false)` makes generated zones non-persistent; `.expireAfter(ticks)` sets initial lifetime.
-- Definitions can also attach default protection rules & bypass tags directly (e.g., `.allowPVP(false).allowBlockBreak(false).bypassTag('builder')`).
+- `templateFile` maps `data/<ns>/structure/a.nbt`, `generated/<ns>/structures/a.nbt` and `<ns>:a.nbt` to a template ID.
+- Use `bounds('structure')` for the whole structure or `bounds('pieces')` and `piece(id)` for structure or jigsaw pieces. Options include `expand(x,y,z)`, `dimension(id)`, `name(text)`, `persistent(false)`, `expireAfter(ticks)` and protection rules.
+- Structure blocks embed fully enclosed persistent zones by default. Opt out with `zone.setTemplateExport(false)`. Check custom NBT before sharing. Player records and personal trust stay private.
+- Placement restores shapes, hierarchy, tags, rules and data. Embedded and scripted zones spawn independently. New instances fire `created` then `structureGenerated`.
 
-### `ZoneEvents.structureGenerated` (`server_scripts`)
+## Server events
+
+Use `kubejs/server_scripts`. Except for `structureGenerated`, handlers accept a definition ID, a `#tag` or no filter.
 
 ```js
 ZoneEvents.structureGenerated(event => {
     const zone = event.zone
-    if (zone.hasTag('dungeon')) {
-        zone.getPersistentData().putInt('stage', 1)
-    }
-    console.info('Zone created ' + zone.getUuid() + ' from ' + zone.getSourceId())
+    console.info(zone.getSourceType() + ' ' + zone.getSourceId())
+})
+
+ZoneEvents.zoneCollisionStart('igloo_room', event => {
+    if (event.otherZone.hasTag('danger')) event.zone.increment('alerts', 1)
 })
 ```
 
-Source metadata getters on `zone`: `getSourceType()` (`manual`/`structure`/`template`/`jigsaw`/`feature`), `getSourceId()`, `getSourceAnchor()`, `getPieces()`.
-
----
-
-## Membership, Discovery & Lifecycle Events (`server_scripts`)
-
-All events below support three filter modes: global (no filter), definition ID (`'castle'`), or zone tag (`'#dungeon'`).
-
-```js
-ZoneEvents.playerEnter('castle', event => {
-    event.player.tell('Entered ' + event.zone.getName() + ' (' + event.playerCount + ' inside)')
-})
-ZoneEvents.playerFirstEnter('castle', event => {
-    event.player.give('minecraft:diamond')
-})
-ZoneEvents.firstDiscovered('castle', event => {
-    event.zone.getPersistentData().putString('discoverer', event.player.getStringUUID())
-})
-ZoneEvents.playerStay('#dungeon', event => {
-    if (event.stayTicks == 200) event.player.tell('You have stayed for 10 seconds!')
-})
-ZoneEvents.playerLeave('castle', event => {
-    console.info('Left castle: reason=' + event.reason + ' ticks=' + event.stayTicks)
-})
-```
-
-### Event Reference
+Sources include `manual`, `structure`, `template`, `embedded`, `jigsaw` and `feature`. Read the deduplication key with `getSourceAnchor()` and piece bounds with `getPieces()`.
 
 | Event | Trigger |
 | --- | --- |
@@ -104,8 +58,11 @@ ZoneEvents.playerLeave('castle', event => {
 | `created` / `removed` | New zone instance created or permanently deleted |
 | `loaded` / `unloaded` | Dimension zones restored or dimension unloaded |
 | `activated` / `deactivated` | Active state actually changes via `setActive`, parent, or follow target |
-| `changed` | Name, priority, tags, bounds, rules, parent, or follow target modified |
+| `changed` | Name, priority, tags, bounds, rules, parent, follow target, or `templateExport` modified |
+| `zoneCollisionStart` / `zoneCollisionEnd` | Active zones start or stop sharing blocks, including deactivation and removal |
+| `timer` / `expired` | Timer and expiry |
+| [Cancelable events](Protection-and-Dynamics) | `beforePlayerEnter`, `beforePlayerLeave`, `blockBreak`, `blockPlace`, `blockInteract`, `entityInteract` |
 
-### Event Properties & Membership API
-- `event.level`, `event.zone`, `event.entity`, `event.player`, `event.playerCount`, `event.stayTicks`, `event.reason` (`position`, `logout`, `death`, `dimension`, `unload`, `discard`, `untracked`, `removed`, `deactivated`, `parent`, `targetMissing`, `targetFound`, `expired`, `name`, `priority`, `tags`, `bounds`, `rules`, `follow`).
-- `zone.getPlayers()`, `zone.getPlayerCount()`, `zone.isDiscovered()`, `zone.hasVisited(playerOrUuid)`, `zone.getVisitorCount()`, `zone.setActive(bool)`, `zone.isEnabled()`, `zone.isActive()`.
+Collisions are sampled at the end of each level tick, including existing overlaps on the first sample. Each pair fires once per side. Global handlers receive both directions. Inspect `event.zone`, `event.otherZone` and the reason (`overlap` or `separated`).
+
+Depending on the event, read `event.level`, `zone`, `player`, `entity`, `playerCount`, `stayTicks` and `reason`. Check visits with `zone.isDiscovered()`, `hasVisited(playerOrUuid)` and `getVisitorCount()`.
